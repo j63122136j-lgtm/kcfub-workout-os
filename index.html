@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>KCFUB Workout OS</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --card: rgba(28, 28, 30, 0.85);
+      --card-elevated: #2c2c2e;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f5f7;
+      --text-dim: #98989d;
+      --accent: #0a84ff;
+      --green: #30d158;
+      --orange: #ff9f0a;
+      --red: #ff453a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) 16px calc(92px + env(safe-area-inset-bottom)) 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0 10px 0;
+      position: sticky;
+      top: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      z-index: 20;
+    }
+    .brand h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+    .brand span { font-size: 12px; color: var(--text-dim); }
+    .status-pill {
+      background: rgba(48, 209, 88, 0.16);
+      border: 1px solid rgba(48, 209, 88, 0.35);
+      color: var(--green);
+      border-radius: 99px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dim);
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .goal-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+    .goal-big { font-size: 28px; font-weight: 700; }
+    .goal-sub { font-size: 13px; color: var(--green); font-weight: 600; }
+    .progress-track { height: 8px; background: #2c2c2e; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); width: 48%; transition: width 0.4s ease; }
+
+    label { display: block; font-size: 12px; color: var(--text-dim); margin: 10px 0 5px 0; }
+    select, input {
+      width: 100%;
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 16px;
+      outline: none;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip {
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .caution-banner {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(255, 159, 10, 0.14);
+      border: 1px solid rgba(255, 159, 10, 0.35);
+      color: var(--orange);
+      font-size: 12px;
+    }
+    .primary-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 14px;
+      cursor: pointer;
+    }
+    .primary-btn:active { opacity: 0.85; }
+    .secondary-btn {
+      width: 100%;
+      background: var(--card-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .set-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .set-item:last-child { border-bottom: none; }
+    .set-main { font-size: 15px; font-weight: 600; }
+    .set-sub { font-size: 12px; color: var(--text-dim); }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .badge-work { background: rgba(48, 209, 88, 0.18); color: var(--green); }
+    .badge-warm { background: rgba(152, 152, 157, 0.2); color: var(--text-dim); }
+    .del-btn { background: none; border: none; color: var(--red); font-size: 14px; padding: 6px; cursor: pointer; }
+
+    .timer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(10, 132, 255, 0.15);
+      border: 1px solid rgba(10, 132, 255, 0.35);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+    .timer-clock { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+
+    nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(24, 24, 26, 0.9);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 0 calc(8px + env(safe-area-inset-bottom)) 0;
+      z-index: 30;
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px;
+      cursor: pointer;
+    }
+    nav button.active { color: var(--accent); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .toast {
+      position: fixed;
+      top: 70px; left: 50%; transform: translateX(-50%);
+      background: #32d74b; color: #000;
+      padding: 10px 18px; border-radius: 99px;
+      font-size: 14px; font-weight: 700;
+      z-index: 50; display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">已儲存</div>
+
+  <header>
+    <div class="brand">
+      <h1>KCFUB Workout OS</h1>
+      <span id="todayDateLabel"></span>
+    </div>
+    <span class="status-pill">● Sheets 已連線</span>
+  </header>
+
+  <!-- TAB 1: 今日訓練 -->
+  <section id="tab-log" class="tab-content active">
+    <div class="timer-bar">
+      <div>
+        <div style="font-size:12px; color:var(--text-dim);">組間休息計時</div>
+        <div class="timer-clock" id="timerDisplay">01:30</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="chip" onclick="startTimer(60)">60s</button>
+        <button class="chip" onclick="startTimer(90)">90s</button>
+        <button class="chip" onclick="startTimer(120)">120s</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>新增訓練組數</span>
+        <span id="prHint" style="color:var(--accent); font-size:12px;"></span>
+      </div>
+
+      <label>選擇器材</label>
+      <select id="equipmentSelect" onchange="onEquipmentChange()"></select>
+
+      <div id="cautionBox" class="caution-banner" style="display:none;"></div>
+
+      <label>專屬刻度快選</label>
+      <div id="presetChips" class="chip-row"></div>
+
+      <div class="grid-3">
+        <div>
+          <label>重量</label>
+          <input type="number" id="weightInput" step="0.1" inputmode="decimal" />
+        </div>
+        <div>
+          <label>單位</label>
+          <select id="unitInput">
+            <option value="kg">kg</option>
+            <option value="lb">lb</option>
+          </select>
+        </div>
+        <div>
+          <label>次數 (支援.5)</label>
+          <input type="number" id="repsInput" step="0.5" value="10" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label>組別類型</label>
+          <select id="setTypeInput">
+            <option value="工作">工作組</option>
+            <option value="暖身">暖身組</option>
+          </select>
+        </div>
+        <div>
+          <label>單 / 雙邊</label>
+          <select id="lateralityInput">
+            <option value="雙邊">雙邊</option>
+            <option value="單邊">單邊</option>
+          </select>
+        </div>
+      </div>
+
+      <label>備註（選填）</label>
+      <input type="text" id="noteInput" placeholder="例如：20kg + 單邊4.5kg" />
+
+      <button class="primary-btn" onclick="addSet()">＋ 記錄這一組</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>今日已記錄（<span id="setCounter">0</span> 組）</span>
+        <span id="workCounter" style="color:var(--green);">工作組 0</span>
+      </div>
+      <div id="todaySetList">
+        <div style="color:var(--text-dim); font-size:14px; text-align:center; padding:16px 0;">尚未新增今日訓練組數</div>
+      </div>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <button class="secondary-btn" onclick="copyForGemini()">📋 複製給 Gemini 評分</button>
+        <button class="primary-btn" style="margin-top:0; background:var(--green); color:#000;" onclick="syncToGoogleSheets()">☁️ 同步至試算表</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 增肌與體重 -->
+  <section id="tab-body" class="tab-content">
+    <div class="card">
+      <div class="card-title"><span>75 kg 精實增肌目標</span><span id="gapLabel">還差 5.2 kg</span></div>
+      <div class="goal-row">
+        <div class="goal-big"><span id="curWeightDisplay">69.8</span> <span style="font-size:16px; color:var(--text-dim);">kg</span></div>
+        <div class="goal-sub">體脂 <span id="curBfDisplay">19.0</span>% · 目標 75.0 kg</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="weightProgress"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>更新今日體重體脂</span></div>
+      <div class="grid-2">
+        <div>
+          <label>體重 (kg)</label>
+          <input type="number" id="bodyWeightInput" step="0.1" value="69.8" inputmode="decimal" />
+        </div>
+        <div>
+          <label>體脂率 (%)</label>
+          <input type="number" id="bodyFatInput" step="0.1" value="19.0" inputmode="decimal" />
+        </div>
+      </div>
+      <label>備註</label>
+      <input type="text" id="bodyNoteInput" placeholder="例如：晨起空腹測量" />
+      <button class="primary-btn" onclick="saveBodyMetric()">儲存並同步體態紀錄</button>
+    </div>
+  </section>
+
+  <!-- TAB 3: 歷史紀錄 -->
+  <section id="tab-history" class="tab-content">
+    <div class="card">
+      <div class="card-title">
+        <span>試算表歷史課表總結</span>
+        <button class="chip" onclick="fetchFromSheets()">🔄 重新讀取</button>
+      </div>
+      <div id="historyList">
+        <div class="set-item">
+          <div>
+            <div class="set-main">2026-12-06 · 全身綜合高容量課表</div>
+            <div class="set-sub">8 動作 · 28 組（19 工作組）｜96 分 (S+)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav>
+    <button class="active" onclick="switchTab('log', this)">🏋️ 今日訓練</button>
+    <button onclick="switchTab('body', this)">⚖️ 體態目標</button>
+    <button onclick="switchTab('history', this)">📊 歷史紀錄</button>
+  </nav>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzQRGkUZjV9XBs4KBl4no1b49GGYo3vnXl0pp2idjORG7bijCj8FTav7DnpSgL23Kxu/exec';
+
+    const EQUIPMENTS = [
+      { name: "Incline Barbell Bench Press (上斜槓鈴臥推)", group: "Chest", unit: "kg", lat: "雙邊", pr: "29 kg × 10", presets: [20, 29, 34, 39], notes: { 20: "空槓", 29: "20kg + 單邊4.5kg" }, caution: "" },
+      { name: "Life Fitness Pulldown (移動滑輪)", group: "Back", unit: "kg", lat: "雙邊", pr: "13 kg × 10 × 3", presets: [9.5, 13, 16.5, 20], notes: {}, caution: "" },
+      { name: "Life Fitness Lateral Raise (側平舉)", group: "Shoulders", unit: "kg", lat: "雙邊", pr: "15 kg × 8.5", presets: [10, 12.5, 15, 17.5], notes: {}, caution: "" },
+      { name: "45° Leg Press (腿推機)", group: "Legs", unit: "kg", lat: "單邊", pr: "單邊 61.2 kg × 10 × 2", presets: [0, 20.4, 40.8, 61.2], notes: { 0: "空機", 20.4: "單邊重量", 40.8: "單邊重量", 61.2: "單邊重量" }, caution: "⚠️ 下放吸氣、推起吐氣，嚴禁憋氣！底部膝蓋保留微彎不鎖死。" },
+      { name: "Technogym Shoulder Press (坐姿肩推)", group: "Shoulders", unit: "lb", lat: "雙邊", pr: "40 lb / 近期 30 lb × 10 × 3", presets: [20, 30, 35, 40], notes: {},
