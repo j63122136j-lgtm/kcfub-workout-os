@@ -85,18 +85,20 @@
       outline: none;
       appearance: auto;
     }
-    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
     .chip {
       background: var(--card-elevated);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 8px 12px;
+      padding: 7px 11px;
       border-radius: 10px;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
     .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .brand-chip.active { background: var(--orange); border-color: var(--orange); color: #000; }
+
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     .caution-banner {
@@ -152,6 +154,7 @@
     }
     .badge-work { background: rgba(48, 209, 88, 0.18); color: var(--green); }
     .badge-warm { background: rgba(152, 152, 157, 0.2); color: var(--text-dim); }
+    .badge-brand { background: rgba(10, 132, 255, 0.18); color: var(--accent); }
     .del-btn { background: none; border: none; color: var(--red); font-size: 16px; padding: 6px 10px; cursor: pointer; }
 
     .timer-bar {
@@ -232,12 +235,15 @@
         <span id="prHint" style="color:var(--accent); font-size:12px;"></span>
       </div>
 
-      <label for="equipmentSelect">選擇器材</label>
+      <label>1. 依品牌篩選器材</label>
+      <div id="brandChips" class="chip-row"></div>
+
+      <label for="equipmentSelect">2. 選擇機器 / 動作</label>
       <select id="equipmentSelect"></select>
 
       <div id="cautionBox" class="caution-banner" style="display:none;"></div>
 
-      <label>專屬刻度快選</label>
+      <label>3. 專屬刻度快選</label>
       <div id="presetChips" class="chip-row"></div>
 
       <div class="grid-3">
@@ -354,20 +360,37 @@
     (function () {
       const API_URL = "https://script.google.com/macros/s/AKfycbzQRGkUZjV9XBs4KBl4no1b49GGYo3vnXl0pp2idjORG7bijCj8FTav7DnpSgL23Kxu/exec";
 
+      const BRANDS = ["全部", "Hammer Strength", "Life Fitness", "Technogym", "Precor", "自由重量"];
+
       const EQUIPMENTS = [
-        { name: "Incline Barbell Bench Press (上斜槓鈴臥推)", group: "Chest", unit: "kg", lat: "雙邊", pr: "29 kg x 10", presets: [20, 29, 34, 39], notes: { "20": "空槓", "29": "20kg + 單邊4.5kg" }, caution: "" },
-        { name: "Life Fitness Pulldown (移動滑輪)", group: "Back", unit: "kg", lat: "雙邊", pr: "13 kg x 10 x 3", presets: [9.5, 13, 16.5, 20], notes: {}, caution: "" },
-        { name: "Life Fitness Lateral Raise (側平舉)", group: "Shoulders", unit: "kg", lat: "雙邊", pr: "15 kg x 8.5", presets: [10, 12.5, 15, 17.5], notes: {}, caution: "" },
-        { name: "45度 Leg Press (腿推機)", group: "Legs", unit: "kg", lat: "單邊", pr: "單邊 61.2 kg x 10 x 2", presets: [0, 20.4, 40.8, 61.2], notes: { "0": "空機", "20.4": "單邊重量", "40.8": "單邊重量", "61.2": "單邊重量" }, caution: "下放吸氣、推起吐氣，嚴禁憋氣！底部膝蓋保留微彎不鎖死。" },
-        { name: "Technogym Shoulder Press (坐姿肩推)", group: "Shoulders", unit: "lb", lat: "雙邊", pr: "40 lb / 近期 30 lb x 10 x 3", presets: [20, 30, 35, 40], notes: {}, caution: "" },
-        { name: "Hammer Strength Biceps Curl (二頭彎舉)", group: "Arms", unit: "lb", lat: "雙邊", pr: "25 lb x 10", presets: [15, 20, 25, 32], notes: {}, caution: "組間記得補水防二頭抽筋，下放慢 2 秒。" },
-        { name: "Hammer Strength Rear Deltoid (反向飛鳥)", group: "Shoulders", unit: "lb", lat: "雙邊", pr: "26 lb / 近期 19 lb x 10", presets: [12, 19, 26, 33, 40], notes: { "12": "插銷刻度: 12/19/26/33/40 lb" }, caution: "" },
-        { name: "Hammer Strength Back Extension (髖伸展)", group: "Core/Glutes", unit: "lb", lat: "雙邊", pr: "85 lb x 10 x 2", presets: [55, 70, 85, 95], notes: {}, caution: "以髖關節屈曲為主、脊椎維持中立，頂峰不硬仰。" },
-        { name: "Life Fitness Torso Rotation (旋轉腹肌)", group: "Core/Glutes", unit: "kg", lat: "單邊", pr: "55 kg x 12", presets: [40, 47.5, 55, 62.5], notes: {}, caution: "" },
-        { name: "Flat Barbell Bench Press (平板槓鈴臥推)", group: "Chest", unit: "kg", lat: "雙邊", pr: "40 kg x 8", presets: [20, 30, 35, 40], notes: {}, caution: "" },
-        { name: "Precor Triceps Extension (三頭下壓)", group: "Arms", unit: "lb", lat: "雙邊", pr: "35 lb x 12", presets: [25, 30, 35, 40], notes: {}, caution: "" }
+        // Hammer Strength
+        { brand: "Hammer Strength", name: "Hammer Strength Biceps Curl (二頭彎舉)", group: "Arms", unit: "lb", lat: "雙邊", pr: "25 lb x 10", presets: [15, 20, 25, 32], notes: {}, caution: "組間記得補水防二頭抽筋，下放慢 2 秒。" },
+        { brand: "Hammer Strength", name: "Hammer Strength Rear Deltoid (反向飛鳥)", group: "Shoulders", unit: "lb", lat: "雙邊", pr: "26 lb / 近期 19 lb x 10", presets: [12, 19, 26, 33, 40], notes: { "12": "插銷刻度: 12/19/26/33/40 lb" }, caution: "" },
+        { brand: "Hammer Strength", name: "Hammer Strength Back Extension (髖伸展)", group: "Core/Glutes", unit: "lb", lat: "雙邊", pr: "85 lb x 10 x 2", presets: [55, 70, 85, 95], notes: {}, caution: "以髖關節屈曲為主、脊椎維持中立，頂峰不硬仰。" },
+        { brand: "Hammer Strength", name: "45度 Leg Press (腿推機)", group: "Legs", unit: "kg", lat: "單邊", pr: "單邊 61.2 kg x 10 x 2", presets: [0, 20.4, 40.8, 61.2], notes: { "0": "空機", "20.4": "單邊重量", "40.8": "單邊重量", "61.2": "單邊重量" }, caution: "下放吸氣、推起吐氣，嚴禁憋氣！底部膝蓋保留微彎不鎖死。" },
+
+        // Life Fitness
+        { brand: "Life Fitness", name: "Life Fitness Pulldown (移動滑輪)", group: "Back", unit: "kg", lat: "雙邊", pr: "13 kg x 10 x 3", presets: [9.5, 13, 16.5, 20], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Lateral Raise (側平舉)", group: "Shoulders", unit: "kg", lat: "雙邊", pr: "15 kg x 8.5", presets: [10, 12.5, 15, 17.5], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Seated Row (坐姿划船)", group: "Back", unit: "kg", lat: "雙邊", pr: "32.5 kg x 10", presets: [20, 27.5, 32.5, 40], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Torso Rotation (旋轉腹肌)", group: "Core/Glutes", unit: "kg", lat: "單邊", pr: "55 kg x 12", presets: [40, 47.5, 55, 62.5], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Ab Crunch (捲腹機)", group: "Core/Glutes", unit: "kg", lat: "雙邊", pr: "30 kg x 15", presets: [20, 25, 30, 35], notes: {}, caution: "" },
+
+        // Technogym
+        { brand: "Technogym", name: "Technogym Shoulder Press (坐姿肩推)", group: "Shoulders", unit: "lb", lat: "雙邊", pr: "40 lb / 近期 30 lb x 10 x 3", presets: [20, 30, 35, 40], notes: {}, caution: "" },
+
+        // Precor
+        { brand: "Precor", name: "Precor Triceps Extension (三頭下壓)", group: "Arms", unit: "lb", lat: "雙邊", pr: "35 lb x 12", presets: [25, 30, 35, 40], notes: {}, caution: "" },
+        { brand: "Precor", name: "Precor Leg Curl (坐姿/俯臥腿後勾)", group: "Legs", unit: "lb", lat: "雙邊", pr: "55 lb x 12", presets: [40, 50, 55, 65], notes: {}, caution: "" },
+
+        // 自由重量 / Cable
+        { brand: "自由重量", name: "Incline Barbell Bench Press (上斜槓鈴臥推)", group: "Chest", unit: "kg", lat: "雙邊", pr: "29 kg x 10", presets: [20, 29, 34, 39], notes: { "20": "空槓", "29": "20kg + 單邊4.5kg" }, caution: "" },
+        { brand: "自由重量", name: "Flat Barbell Bench Press (平板槓鈴臥推)", group: "Chest", unit: "kg", lat: "雙邊", pr: "40 kg x 8", presets: [20, 30, 35, 40], notes: { "20": "空槓" }, caution: "" },
+        { brand: "自由重量", name: "DB Incline Bench Press (上斜啞鈴臥推)", group: "Chest", unit: "kg", lat: "單邊", pr: "單手 12 kg x 10", presets: [8, 10, 12, 14], notes: { "12": "單手啞鈴重量" }, caution: "" },
+        { brand: "自由重量", name: "Cable Face Pull (繩索臉拉)", group: "Shoulders", unit: "kg", lat: "雙邊", pr: "15 kg x 15", presets: [10, 12.5, 15, 17.5], notes: {}, caution: "" }
       ];
 
+      let currentBrand = "全部";
       let todaySets = [];
       try {
         todaySets = JSON.parse(localStorage.getItem("kcfub_today_sets") || "[]");
@@ -394,12 +417,55 @@
         setTimeout(function () { t.style.display = "none"; }, 2200);
       }
 
+      function renderBrandChips() {
+        const container = document.getElementById("brandChips");
+        container.innerHTML = "";
+        BRANDS.forEach(function (brand) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip brand-chip" + (brand === currentBrand ? " active" : "");
+          btn.textContent = brand;
+          btn.addEventListener("click", function () {
+            currentBrand = brand;
+            renderBrandChips();
+            renderEquipmentDropdown();
+            onEquipmentChange();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function renderEquipmentDropdown() {
+        const sel = document.getElementById("equipmentSelect");
+        sel.innerHTML = "";
+
+        const brandsToRender = currentBrand === "全部"
+          ? BRANDS.filter(function (b) { return b !== "全部"; })
+          : [currentBrand];
+
+        brandsToRender.forEach(function (brandName) {
+          const group = document.createElement("optgroup");
+          group.label = "── " + brandName + " ──";
+          EQUIPMENTS.forEach(function (eq, idx) {
+            if (eq.brand === brandName) {
+              const opt = document.createElement("option");
+              opt.value = String(idx);
+              opt.textContent = eq.name;
+              group.appendChild(opt);
+            }
+          });
+          if (group.children.length > 0) {
+            sel.appendChild(group);
+          }
+        });
+      }
+
       function onEquipmentChange() {
         const sel = document.getElementById("equipmentSelect");
         const eq = EQUIPMENTS[Number(sel.value) || 0];
         if (!eq) return;
 
-        document.getElementById("prHint").textContent = "基準：" + eq.pr;
+        document.getElementById("prHint").textContent = "[" + eq.brand + "] 基準：" + eq.pr;
         document.getElementById("unitInput").value = eq.unit;
         document.getElementById("lateralityInput").value = eq.lat;
 
@@ -453,10 +519,11 @@
           item.className = "set-item";
           const shortName = s.equipment.split(" (")[0];
           const badgeClass = s.setType === "工作" ? "badge-work" : "badge-warm";
+          const brandBadge = s.brand ? '<span class="badge badge-brand">' + s.brand + '</span>' : "";
           const noteText = s.note ? " · " + s.note : "";
           item.innerHTML =
             '<div>' +
-              '<div class="set-main"><span class="badge ' + badgeClass + '">' + s.setType + '</span>' + shortName + '</div>' +
+              '<div class="set-main"><span class="badge ' + badgeClass + '">' + s.setType + '</span>' + brandBadge + shortName + '</div>' +
               '<div class="set-sub">' + s.laterality + ' ' + s.weight + ' ' + s.unit + ' x ' + s.reps + ' 下' + noteText + '</div>' +
             '</div>';
           const delBtn = document.createElement("button");
@@ -502,9 +569,11 @@
           showToast("請輸入有效重量與次數");
           return;
         }
+        const rawNote = document.getElementById("noteInput").value.trim();
         todaySets.push({
           date: getTodayStr(),
           dayOfWeek: getDayName(),
+          brand: eq.brand,
           muscleGroup: eq.group,
           equipment: eq.name,
           setType: document.getElementById("setTypeInput").value,
@@ -512,7 +581,7 @@
           unit: document.getElementById("unitInput").value,
           reps: reps,
           laterality: document.getElementById("lateralityInput").value,
-          note: document.getElementById("noteInput").value.trim()
+          note: rawNote
         });
         localStorage.setItem("kcfub_today_sets", JSON.stringify(todaySets));
         renderTodaySets();
@@ -551,9 +620,26 @@
         const uniqueEq = new Set(todaySets.map(function (s) { return s.equipment; })).size;
         const workSets = todaySets.filter(function (s) { return s.setType === "工作"; }).length;
 
+        const setsForSheet = todaySets.map(function (s) {
+          const brandTag = s.brand ? "[" + s.brand + "]" : "";
+          const combinedNote = [brandTag, s.note].filter(Boolean).join(" ");
+          return {
+            date: s.date,
+            dayOfWeek: s.dayOfWeek,
+            muscleGroup: s.muscleGroup,
+            equipment: s.equipment,
+            setType: s.setType,
+            weight: s.weight,
+            unit: s.unit,
+            reps: s.reps,
+            laterality: s.laterality,
+            note: combinedNote
+          };
+        });
+
         const payload = {
           action: "syncWorkout",
-          sets: todaySets,
+          sets: setsForSheet,
           summary: {
             date: getTodayStr(),
             dayOfWeek: getDayName(),
@@ -668,16 +754,10 @@
 
       function init() {
         document.getElementById("todayDateLabel").textContent = getTodayStr() + " (" + getDayName() + ")";
-        const sel = document.getElementById("equipmentSelect");
-        sel.innerHTML = "";
-        EQUIPMENTS.forEach(function (eq, idx) {
-          const opt = document.createElement("option");
-          opt.value = String(idx);
-          opt.textContent = eq.name;
-          sel.appendChild(opt);
-        });
+        renderBrandChips();
+        renderEquipmentDropdown();
 
-        sel.addEventListener("change", onEquipmentChange);
+        document.getElementById("equipmentSelect").addEventListener("change", onEquipmentChange);
         document.getElementById("addSetBtn").addEventListener("click", addSet);
         document.getElementById("copyBtn").addEventListener("click", copyForGemini);
         document.getElementById("syncBtn").addEventListener("click", syncToGoogleSheets);
