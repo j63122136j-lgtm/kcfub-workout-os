@@ -66,6 +66,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .goal-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
     .goal-big { font-size: 28px; font-weight: 700; }
@@ -232,13 +233,13 @@
     <div class="card">
       <div class="card-title">
         <span>新增訓練組數</span>
-        <span id="prHint" style="color:var(--accent); font-size:12px;"></span>
+        <span id="prHint" style="color:var(--accent); font-size:12px; text-align:right;"></span>
       </div>
 
-      <label>1. 依品牌篩選器材</label>
+      <label>1. 依品牌 / 類別篩選</label>
       <div id="brandChips" class="chip-row"></div>
 
-      <label for="equipmentSelect">2. 選擇機器 / 動作</label>
+      <label for="equipmentSelect">2. 選擇器材 / 動作</label>
       <select id="equipmentSelect"></select>
 
       <div id="cautionBox" class="caution-banner" style="display:none;"></div>
@@ -248,7 +249,7 @@
 
       <div class="grid-3">
         <div>
-          <label for="weightInput">重量</label>
+          <label for="weightInput">重量 / 數值</label>
           <input type="number" id="weightInput" step="0.1" inputmode="decimal" />
         </div>
         <div>
@@ -256,6 +257,7 @@
           <select id="unitInput">
             <option value="kg">kg</option>
             <option value="lb">lb</option>
+            <option value="unit">unit</option>
           </select>
         </div>
         <div>
@@ -360,34 +362,63 @@
     (function () {
       const API_URL = "https://script.google.com/macros/s/AKfycbzQRGkUZjV9XBs4KBl4no1b49GGYo3vnXl0pp2idjORG7bijCj8FTav7DnpSgL23Kxu/exec";
 
-      const BRANDS = ["全部", "Hammer Strength", "Life Fitness", "Technogym", "Precor", "自由重量"];
+      const BRANDS = [
+        "全部",
+        "Hammer Strength",
+        "Life Fitness",
+        "Technogym",
+        "Precor",
+        "Matrix",
+        "自由重量 / 滑輪 / 有氧"
+      ];
 
       const EQUIPMENTS = [
         // Hammer Strength
-        { brand: "Hammer Strength", name: "Hammer Strength Biceps Curl (二頭彎舉)", group: "Arms", unit: "lb", lat: "雙邊", pr: "25 lb x 10", presets: [15, 20, 25, 32], notes: {}, caution: "組間記得補水防二頭抽筋，下放慢 2 秒。" },
-        { brand: "Hammer Strength", name: "Hammer Strength Rear Deltoid (反向飛鳥)", group: "Shoulders", unit: "lb", lat: "雙邊", pr: "26 lb / 近期 19 lb x 10", presets: [12, 19, 26, 33, 40], notes: { "12": "插銷刻度: 12/19/26/33/40 lb" }, caution: "" },
-        { brand: "Hammer Strength", name: "Hammer Strength Back Extension (髖伸展)", group: "Core/Glutes", unit: "lb", lat: "雙邊", pr: "85 lb x 10 x 2", presets: [55, 70, 85, 95], notes: {}, caution: "以髖關節屈曲為主、脊椎維持中立，頂峰不硬仰。" },
-        { brand: "Hammer Strength", name: "45度 Leg Press (腿推機)", group: "Legs", unit: "kg", lat: "單邊", pr: "單邊 61.2 kg x 10 x 2", presets: [0, 20.4, 40.8, 61.2], notes: { "0": "空機", "20.4": "單邊重量", "40.8": "單邊重量", "61.2": "單邊重量" }, caution: "下放吸氣、推起吐氣，嚴禁憋氣！底部膝蓋保留微彎不鎖死。" },
+        { brand: "Hammer Strength", name: "Hammer Strength Biceps Curl (二頭彎舉)", group: "Arms", unit: "lb", lat: "雙邊", pr: "32 lb x 5.5 / 近期 25 lb x 10", presets: [15, 25, 32], notes: {}, caution: "組間記得補水防二頭抽筋，下放慢 2 秒。" },
+        { brand: "Hammer Strength", name: "Hammer Strength Rear Deltoid (反向飛鳥)", group: "Shoulders", unit: "lb", lat: "雙邊", pr: "26 lb x 10 / 近期 19 lb x 10", presets: [12, 14.5, 19, 22.5, 26], notes: { "12": "插銷刻度: 12/19/26/33/40 lb" }, caution: "" },
+        { brand: "Hammer Strength", name: "Hammer Strength Back Extension (髖伸展)", group: "Core/Glutes", unit: "lb", lat: "雙邊", pr: "120 lb x 10 / 近期 85 lb x 10", presets: [55, 75, 85, 95, 105, 115], notes: {}, caution: "以髖關節屈曲為主、脊椎維持中立，頂峰不硬仰。" },
+        { brand: "Hammer Strength", name: "Hammer Strength Leg Curl (腿後勾)", group: "Legs", unit: "lb", lat: "雙邊", pr: "25 lb x 10", presets: [15, 25], notes: { "15": "暖身基準" }, caution: "" },
+        { brand: "Hammer Strength", name: "Hammer Strength Shoulder Abduction (肩外展)", group: "Shoulders", unit: "lb", lat: "雙邊", pr: "17.5 lb x 10", presets: [12.5, 15, 17.5], notes: {}, caution: "" },
+        { brand: "Hammer Strength", name: "Hammer Strength Triceps Extension (三頭伸展)", group: "Arms", unit: "lb", lat: "雙邊", pr: "32 lb x 7 / 17.5 lb x 8", presets: [15, 17.5, 25, 32], notes: {}, caution: "" },
+        { brand: "Hammer Strength", name: "Hammer Strength Pectoral Fly (飛鳥夾胸)", group: "Chest", unit: "lb", lat: "雙邊", pr: "26 lb x 9 / 19 lb x 9.5", presets: [12, 19, 26], notes: {}, caution: "" },
+        { brand: "Hammer Strength", name: "Hammer Strength 背部划船 (Row)", group: "Back", unit: "lb", lat: "雙邊", pr: "35 lb x 10 x 3", presets: [19, 25, 26, 35], notes: {}, caution: "" },
+        { brand: "Hammer Strength", name: "Iso-Lateral High Row (IL-HR)", group: "Back", unit: "kg", lat: "單邊", pr: "單側 31.7 kg x 10", presets: [20.4, 31.7], notes: { "20.4": "F；單側重量", "31.7": "單側重量" }, caution: "" },
+        { brand: "Hammer Strength", name: "Iso-Lateral Wide Pulldown (IL-WPD)", group: "Back", unit: "kg", lat: "單邊", pr: "單側 36.2 kg x 8 / 31.7 kg x 10", presets: [20.4, 31.7, 36.2], notes: { "20.4": "F；單側重量", "31.7": "單側重量", "36.2": "T；單側重量" }, caution: "" },
+        { brand: "Hammer Strength", name: "45° Leg Press (45° 腿推機)", group: "Legs", unit: "kg", lat: "單邊", pr: "單側 61.2 kg x 10 x 3 (最高 81.6 kg)", presets: [0, 20.4, 40.8, 61.2, 81.6], notes: { "0": "空機", "20.4": "單邊重量", "40.8": "單邊重量", "61.2": "單邊重量", "81.6": "高強度注意呼吸與血壓" }, caution: "下放吸氣、推起吐氣，嚴禁憋氣！底部膝蓋保留微彎不鎖死。" },
 
         // Life Fitness
-        { brand: "Life Fitness", name: "Life Fitness Pulldown (移動滑輪)", group: "Back", unit: "kg", lat: "雙邊", pr: "13 kg x 10 x 3", presets: [9.5, 13, 16.5, 20], notes: {}, caution: "" },
-        { brand: "Life Fitness", name: "Life Fitness Lateral Raise (側平舉)", group: "Shoulders", unit: "kg", lat: "雙邊", pr: "15 kg x 8.5", presets: [10, 12.5, 15, 17.5], notes: {}, caution: "" },
-        { brand: "Life Fitness", name: "Life Fitness Seated Row (坐姿划船)", group: "Back", unit: "kg", lat: "雙邊", pr: "32.5 kg x 10", presets: [20, 27.5, 32.5, 40], notes: {}, caution: "" },
-        { brand: "Life Fitness", name: "Life Fitness Torso Rotation (旋轉腹肌)", group: "Core/Glutes", unit: "kg", lat: "單邊", pr: "55 kg x 12", presets: [40, 47.5, 55, 62.5], notes: {}, caution: "" },
-        { brand: "Life Fitness", name: "Life Fitness Ab Crunch (捲腹機)", group: "Core/Glutes", unit: "kg", lat: "雙邊", pr: "30 kg x 15", presets: [20, 25, 30, 35], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Pulldown (移動滑輪/下拉)", group: "Back", unit: "kg", lat: "雙邊", pr: "16.5 kg x 10 x 2 / 近期 13 kg x 10 x 3", presets: [9.5, 13, 16.5], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Lateral Raise (側平舉)", group: "Shoulders", unit: "kg", lat: "雙邊", pr: "20 kg x 8.5 / 近期 15 kg x 8.5", presets: [12.5, 15, 17.5, 20], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Rear Deltoid (反向飛鳥)", group: "Shoulders", unit: "kg", lat: "雙邊", pr: "22.5 kg x 10", presets: [7.5, 12.5, 15, 20, 22.5], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Seated Row (坐姿划船)", group: "Back", unit: "kg", lat: "雙邊", pr: "20.5 kg x 12", presets: [19.5, 20.5], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Row (划船機)", group: "Back", unit: "kg", lat: "雙邊", pr: "35 kg x 10 x 3", presets: [20, 35], notes: { "20": "F" }, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Pullover", group: "Back", unit: "kg", lat: "雙邊", pr: "37.5 kg x 10 / 32.5 kg x 12", presets: [20, 27.5, 32.5, 37.5], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Butterfly", group: "Chest", unit: "kg", lat: "雙邊", pr: "20 kg x 5", presets: [20], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Triceps Press", group: "Arms", unit: "kg", lat: "雙邊", pr: "60 kg x 8.5 / 50 kg x 10 x 2", presets: [30, 32.5, 35, 42.5, 45, 50, 60], notes: {}, caution: "" },
+        { brand: "Life Fitness", name: "Life Fitness Torso Rotation (旋轉腹肌)", group: "Core/Glutes", unit: "kg", lat: "單邊", pr: "單側 70 kg x 11", presets: [35, 40, 42.5, 47.5, 55, 62.5, 70], notes: { "47.5": "F；單側", "55": "單側", "62.5": "單側", "70": "單側" }, caution: "" },
 
         // Technogym
-        { brand: "Technogym", name: "Technogym Shoulder Press (坐姿肩推)", group: "Shoulders", unit: "lb", lat: "雙邊", pr: "40 lb / 近期 30 lb x 10 x 3", presets: [20, 30, 35, 40], notes: {}, caution: "" },
+        { brand: "Technogym", name: "Technogym Shoulder Press (坐姿肩推)", group: "Shoulders", unit: "lb", lat: "雙邊", pr: "40 lb x 10 / 近期 30 lb x 10 x 3", presets: [30, 40], notes: {}, caution: "" },
+        { brand: "Technogym", name: "Technogym Vertical Traction", group: "Back", unit: "lb", lat: "雙邊", pr: "110 lb x 10", presets: [50, 70, 90, 110], notes: {}, caution: "" },
 
         // Precor
-        { brand: "Precor", name: "Precor Triceps Extension (三頭下壓)", group: "Arms", unit: "lb", lat: "雙邊", pr: "35 lb x 12", presets: [25, 30, 35, 40], notes: {}, caution: "" },
-        { brand: "Precor", name: "Precor Leg Curl (坐姿/俯臥腿後勾)", group: "Legs", unit: "lb", lat: "雙邊", pr: "55 lb x 12", presets: [40, 50, 55, 65], notes: {}, caution: "" },
+        { brand: "Precor", name: "Precor Biceps Curl (二頭彎舉)", group: "Arms", unit: "kg", lat: "雙邊", pr: "14 kg x 10 x 2", presets: [9, 14], notes: { "9": "F" }, caution: "注意補水，避免接近抽筋。" },
+        { brand: "Precor", name: "Precor Triceps Extension (三頭下壓)", group: "Arms", unit: "lb", lat: "雙邊", pr: "45 lb x 10 / 40 lb x 10 x 2", presets: [10, 20, 30, 40, 45], notes: {}, caution: "" },
 
-        // 自由重量 / Cable
-        { brand: "自由重量", name: "Incline Barbell Bench Press (上斜槓鈴臥推)", group: "Chest", unit: "kg", lat: "雙邊", pr: "29 kg x 10", presets: [20, 29, 34, 39], notes: { "20": "空槓", "29": "20kg + 單邊4.5kg" }, caution: "" },
-        { brand: "自由重量", name: "Flat Barbell Bench Press (平板槓鈴臥推)", group: "Chest", unit: "kg", lat: "雙邊", pr: "40 kg x 8", presets: [20, 30, 35, 40], notes: { "20": "空槓" }, caution: "" },
-        { brand: "自由重量", name: "DB Incline Bench Press (上斜啞鈴臥推)", group: "Chest", unit: "kg", lat: "單邊", pr: "單手 12 kg x 10", presets: [8, 10, 12, 14], notes: { "12": "單手啞鈴重量" }, caution: "" },
-        { brand: "自由重量", name: "Cable Face Pull (繩索臉拉)", group: "Shoulders", unit: "kg", lat: "雙邊", pr: "15 kg x 15", presets: [10, 12.5, 15, 17.5], notes: {}, caution: "" }
+        // Matrix
+        { brand: "Matrix", name: "Matrix Ab Crunch (捲腹機)", group: "Core/Glutes", unit: "kg", lat: "雙邊", pr: "14 kg x 10", presets: [9, 14], notes: { "9": "WU / F", "14": "注意腹部抽筋徵兆" }, caution: "" },
+
+        // 自由重量 / 滑輪 / 有氧
+        { brand: "自由重量 / 滑輪 / 有氧", name: "Incline Barbell Bench Press (上斜槓鈴臥推)", group: "Chest", unit: "kg", lat: "雙邊", pr: "38 kg x 7 / 近期 29 kg x 10 x 2", presets: [20, 24.6, 29, 38], notes: { "20": "空槓 / WU", "29": "20kg + 單邊4.5kg" }, caution: "" },
+        { brand: "自由重量 / 滑輪 / 有氧", name: "Flat Barbell Bench Press (平板槓鈴臥推)", group: "Chest", unit: "kg", lat: "雙邊", pr: "40 kg x 10 x 4 / 33.6 kg x 10 x 3", presets: [20, 29, 33.6, 40], notes: { "20": "空槓 / WU" }, caution: "" },
+        { brand: "自由重量 / 滑輪 / 有氧", name: "啞鈴平板臥推 (DB Flat Bench)", group: "Chest", unit: "lb", lat: "單邊", pr: "每手 40 lb x 8 x 2", presets: [20, 30, 35, 40], notes: { "20": "每手重量", "30": "每手重量", "35": "每手重量", "40": "每手重量" }, caution: "" },
+        { brand: "自由重量 / 滑輪 / 有氧", name: "上斜啞鈴臥推 (DB Incline Bench)", group: "Chest", unit: "lb", lat: "單邊", pr: "每手 30 lb x 10 x 3", presets: [30], notes: { "30": "每手重量" }, caution: "" },
+        { brand: "自由重量 / 滑輪 / 有氧", name: "Plate Squeeze Press (槓片夾胸)", group: "Chest", unit: "kg", lat: "雙邊", pr: "4.5 kg x 10 x 3", presets: [2.3, 4.5], notes: { "2.3": "F" }, caution: "" },
+        { brand: "自由重量 / 滑輪 / 有氧", name: "啞鈴肩推 / 側平舉 / 聳肩 / Hammer Curl", group: "Shoulders", unit: "kg", lat: "單邊", pr: "肩推 7 kg / 側平舉 4 kg x 10 / Hammer 10 kg", presets: [3, 4, 6, 7, 10], notes: { "3": "每手重量", "4": "每手重量", "6": "每手重量", "7": "每手重量", "10": "每手重量" }, caution: "" },
+        { brand: "自由重量 / 滑輪 / 有氧", name: "DB Romanian Deadlift (啞鈴羅馬尼亞硬舉)", group: "Legs", unit: "kg", lat: "單邊", pr: "每手 7 kg x 10 x 2", presets: [5, 7], notes: { "5": "每手重量", "7": "每手重量" }, caution: "注意下背感受，避免過度緊繃。" },
+        { brand: "自由重量 / 滑輪 / 有氧", name: "Face Pull / Cable Pushdown / Cable Rotation", group: "Back", unit: "kg", lat: "雙邊", pr: "Face Pull 12.5 kg x 10 / Cable 7.5 kg", presets: [2.5, 7.5, 10, 12.5], notes: {}, caution: "" },
+        { brand: "自由重量 / 滑輪 / 有氧", name: "Low Row (19/26/33/40 kg 配重機)", group: "Back", unit: "kg", lat: "雙邊", pr: "40 kg x 10 x 2", presets: [19, 33, 34.5, 40], notes: { "19": "F", "33": "W", "40": "T" }, caution: "" },
+        { brand: "自由重量 / 滑輪 / 有氧", name: "橢圓機 Elliptical / 健行 (有氧)", group: "Cardio", unit: "unit", lat: "雙邊", pr: "橢圓機 10m / 健行 3.74 km", presets: [1], notes: { "1": "請在備註填寫時間/距離/心率" }, caution: "" }
       ];
 
       let currentBrand = "全部";
@@ -450,7 +481,7 @@
             if (eq.brand === brandName) {
               const opt = document.createElement("option");
               opt.value = String(idx);
-              opt.textContent = eq.name;
+              opt.textContent = eq.name + " [" + eq.unit + "]";
               group.appendChild(opt);
             }
           });
@@ -465,7 +496,7 @@
         const eq = EQUIPMENTS[Number(sel.value) || 0];
         if (!eq) return;
 
-        document.getElementById("prHint").textContent = "[" + eq.brand + "] 基準：" + eq.pr;
+        document.getElementById("prHint").textContent = eq.brand + " (" + eq.unit + ") · " + eq.pr;
         document.getElementById("unitInput").value = eq.unit;
         document.getElementById("lateralityInput").value = eq.lat;
 
@@ -479,10 +510,11 @@
 
         const chipsDiv = document.getElementById("presetChips");
         chipsDiv.innerHTML = "";
+        const activeIdx = eq.presets.length > 1 ? 1 : 0;
         eq.presets.forEach(function (val, i) {
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "chip" + (i === 1 ? " active" : "");
+          btn.className = "chip" + (i === activeIdx ? " active" : "");
           btn.textContent = val + " " + eq.unit;
           btn.addEventListener("click", function () {
             document.querySelectorAll("#presetChips .chip").forEach(function (c) {
@@ -491,12 +523,12 @@
             btn.classList.add("active");
             document.getElementById("weightInput").value = val;
             document.getElementById("noteInput").value = eq.notes[String(val)] || "";
-            document.getElementById("setTypeInput").value = (i === 0) ? "暖身" : "工作";
+            document.getElementById("setTypeInput").value = (i === 0 && eq.presets.length > 1) ? "暖身" : "工作";
           });
           chipsDiv.appendChild(btn);
         });
 
-        const defaultVal = eq.presets[1] !== undefined ? eq.presets[1] : eq.presets[0];
+        const defaultVal = eq.presets[activeIdx];
         document.getElementById("weightInput").value = defaultVal;
         document.getElementById("noteInput").value = eq.notes[String(defaultVal)] || "";
         document.getElementById("setTypeInput").value = "工作";
