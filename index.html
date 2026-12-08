@@ -440,6 +440,16 @@
         return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date().getDay()];
       }
 
+      function formatDisplayDate(raw) {
+        if (!raw) return "";
+        const str = String(raw).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+        const d = new Date(str);
+        if (isNaN(d.getTime())) return str.slice(0, 10);
+        const taipeiTime = new Date(d.getTime() + 8 * 60 * 60 * 1000);
+        return taipeiTime.toISOString().split("T")[0];
+      }
+
       function showToast(msg) {
         const t = document.getElementById("toast");
         if (!t) return;
@@ -753,11 +763,12 @@
           if (data.status === "success" && Array.isArray(data.summaries)) {
             const container = document.getElementById("historyList");
             container.innerHTML = data.summaries.slice().reverse().map(function (s) {
+              const displayDate = formatDisplayDate(s["日期"]);
               const scoreText = s["教練評分"] ? "｜" + s["教練評分"] + " 分 (" + (s["等級"] || "") + ")" : "";
               return (
                 '<div class="set-item">' +
                   '<div>' +
-                    '<div class="set-main">' + (s["日期"] || "") + " · " + (s["課表類型"] || "") + '</div>' +
+                    '<div class="set-main">' + displayDate + " · " + (s["課表類型"] || "") + '</div>' +
                     '<div class="set-sub">' + (s["動作數"] || 0) + " 動作 · " + (s["總組數"] || 0) + " 組（" + (s["工作組數"] || 0) + " 工作組）" + scoreText + '</div>' +
                   '</div>' +
                 '</div>'
